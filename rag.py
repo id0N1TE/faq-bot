@@ -1,7 +1,7 @@
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
-from search import search  # search.pyの検索関数を使う
+from search import search
 
 load_dotenv()
 client = genai.Client()
@@ -19,21 +19,23 @@ config = types.GenerateContentConfig(
     thinking_config=types.ThinkingConfig(thinking_level="low"),
 )
 
-while True:
-    question = input("質問> ")
-    if question == "exit":
-        break
 
-    # 1. 検索：質問に近いFAQを3件取ってくる
-    hits = search(question, k=3)
+def answer(question, k=3):
+    """FAQを検索してから回答を作る。回答文と参照したFAQのIDを返す"""
+    hits = search(question, k=k)
     context = "\n\n".join(
         f"[{row['ID']}] Q: {row['質問']}\nA: {row['回答']}" for row, _ in hits
     )
-
-    # 2. 拡張：FAQを質問と一緒にプロンプトに入れる
     prompt = f"【参考FAQ】\n{context}\n\n【お客様の質問】\n{question}"
-
-    # 3. 生成：LLMに答えさせる
     response = client.models.generate_content(model=MODEL, contents=prompt, config=config)
-    print(response.text)
-    print("（参照FAQ:", ", ".join(row["ID"] for row, _ in hits), "）\n")
+    return response.text, [row["ID"] for row, _ in hits]
+
+
+if __name__ == "__main__":
+    while True:
+        question = input("質問> ")
+        if question == "exit":
+            break
+        text, ids = answer(question)
+        print(text)
+        print("（参照FAQ:", ", ".join(ids), "）\n")
