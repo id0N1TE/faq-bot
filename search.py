@@ -1,3 +1,4 @@
+import os
 import numpy as np
 import pandas as pd
 from dotenv import load_dotenv
@@ -7,16 +8,22 @@ load_dotenv()
 client = genai.Client()
 
 EMBED_MODEL = "gemini-embedding-2"
+CACHE_PATH = "data/faq_vectors.npy"  # ベクトル化した結果の保存先
 
 faq = pd.read_excel("data/general_faq.xlsx", sheet_name="FAQ")
 
-# FAQ（質問＋回答）をまとめてベクトル化する
-docs = [f"title: {row['質問']} | text: {row['回答']}" for _, row in faq.iterrows()]
-faq_vectors = []
-for doc in docs:
-    r = client.models.embed_content(model=EMBED_MODEL, contents=doc)
-    faq_vectors.append(r.embeddings[0].values)
-faq_vectors = np.array(faq_vectors)
+if os.path.exists(CACHE_PATH):
+    # 保存済みならファイルから読むだけ（APIを呼ばない）
+    faq_vectors = np.load(CACHE_PATH)
+else:
+    # 初回だけ、FAQを1件ずつベクトル化して保存する
+    docs = [f"title: {row['質問']} | text: {row['回答']}" for _, row in faq.iterrows()]
+    faq_vectors = []
+    for doc in docs:
+        r = client.models.embed_content(model=EMBED_MODEL, contents=doc)
+        faq_vectors.append(r.embeddings[0].values)
+    faq_vectors = np.array(faq_vectors)
+    np.save(CACHE_PATH, faq_vectors)
 
 
 def search(question, k=3):
@@ -34,7 +41,7 @@ def search(question, k=3):
 
 
 if __name__ == "__main__":
-    print(f"FAQ {len(faq_vectors)}件をベクトル化しました（1件あたり{faq_vectors.shape[1]}個の数値）")
+    print(f"FAQ {len(faq_vectors)}件を読み込みました")
     while True:
         question = input("質問> ")
         if question == "exit":
