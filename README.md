@@ -61,7 +61,7 @@ faq-bot/
 1. Clone the repository and move into the folder
 
    ```
-   git clone https://github.com/idON1TE/faq-bot.git
+   git clone https://github.com/id0N1TE/faq-bot.git
    ```
 
 2. Create a virtual environment and install the libraries
